@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory & Profit Management</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#1e293b">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+</head>
+<body data-theme="dark">
+  <!-- USER LOGIN SCREEN -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">📦</div>
+        <h2>INVENTORY &amp; P&amp;L</h2>
+        <p>Sign in to manage inventory, sales, and financial records</p>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <div id="loginErrorAlert" class="auth-alert" style="display:none;"></div>
+
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <div class="input-with-icon">
+            <span class="input-icon">👤</span>
+            <input type="text" id="loginUsername" class="form-control" placeholder="Enter username (e.g. admin)" required autocomplete="username">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="input-with-icon">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="loginPassword" class="form-control" placeholder="Enter password" required autocomplete="current-password">
+            <button type="button" id="btnTogglePassword" class="btn-toggle-pwd" title="Show/Hide Password">👁️</button>
+          </div>
+        </div>
+
+        <div class="form-row-auth">
+          <label class="form-check">
+            <input type="checkbox" id="loginRememberMe" class="form-checkbox" checked>
+            <span>Remember me</span>
+          </label>
+        </div>
+
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block">Sign In</button>
+
+        <div class="auth-demo-hint">
+          <span class="hint-title">🔑 Default Demo Accounts:</span>
+          <div class="hint-item"><strong>Admin:</strong> <code>admin</code> / <code>admin123</code> <span class="badge-role-sm admin">Full Access</span></div>
+          <div class="hint-item"><strong>Staff:</strong> <code>staff</code> / <code>staff123</code> <span class="badge-role-sm staff">Sales &amp; Stock</span></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-container" id="appContainer" style="display:none;">
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">📦</div>
+        <div class="brand-text">
+          <h2>INVENTORY &amp; P&amp;L</h2>
+          <span class="badge-web">Web Edition</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-btn active" data-tab="pnl">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">P&amp;L Statement</span>
+        </button>
+        <button class="nav-btn" data-tab="inventory">
+          <span class="nav-icon">📦</span>
+          <span class="nav-label">Inventory &amp; Stock</span>
+        </button>
+        <button class="nav-btn" data-tab="sales">
+          <span class="nav-icon">🛒</span>
+          <span class="nav-label">Sales &amp; Profits</span>
+        </button>
+        <button class="nav-btn" data-tab="stock-in">
+          <span class="nav-icon">📥</span>
+          <span class="nav-label">Stock In (Purchases)</span>
+        </button>
+        <button class="nav-btn" data-tab="expenses">
+          <span class="nav-icon">💸</span>
+          <span class="nav-label">Expenditures</span>
+        </button>
+        <button class="nav-btn" data-tab="backup">
+          <span class="nav-icon">💾</span>
+          <span class="nav-label">Backup &amp; Sync</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="users" id="navBtnUsers">
+          <span class="nav-icon">👥</span>
+          <span class="nav-label">User Management</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footer-control">
+          <label for="currencySelect">Currency</label>
+          <select id="currencySelect" class="form-select">
+            <optgroup label="Major Currencies">
+              <option value="$">$ (USD - US Dollar)</option>
+              <option value="€">€ (EUR - Euro)</option>
+              <option value="£">£ (GBP - British Pound)</option>
+              <option value="C$">C$ (CAD - Canadian Dollar)</option>
+              <option value="A$">A$ (AUD - Australian Dollar)</option>
+              <option value="CHF">CHF (Swiss Franc)</option>
+              <option value="NZ$">NZ$ (New Zealand Dollar)</option>
+              <option value="¥">¥ (JPY / CNY - Yen / Yuan)</option>
+            </optgroup>
+            <optgroup label="South Asia">
+              <option value="Rs">Rs (PKR / INR - Rupees)</option>
+              <option value="₨">₨ (PKR - Pakistani Rupee)</option>
+              <option value="₹">₹ (INR - Indian Rupee)</option>
+              <option value="৳">৳ (BDT - Bangladeshi Taka)</option>
+              <option value="LKR">LKR (Sri Lankan Rupee)</option>
+              <option value="NPR">NPR (Nepalese Rupee)</option>
+            </optgroup>
+            <optgroup label="Middle East &amp; Gulf">
+              <option value="AED">AED (UAE Dirham)</option>
+              <option value="SAR">SAR (Saudi Riyal)</option>
+              <option value="QAR">QAR (Qatari Riyal)</option>
+              <option value="OMR">OMR (Omani Rial)</option>
+              <option value="KWD">KWD (Kuwaiti Dinar)</option>
+              <option value="BHD">BHD (Bahraini Dinar)</option>
+              <option value="E£">E£ (EGP - Egyptian Pound)</option>
+              <option value="₺">₺ (TRY - Turkish Lira)</option>
+              <option value="JD">JD (Jordanian Dinar)</option>
+              <option value="IQD">IQD (Iraqi Dinar)</option>
+            </optgroup>
+            <optgroup label="Southeast &amp; East Asia">
+              <option value="RM">RM (MYR - Malaysian Ringgit)</option>
+              <option value="S$">S$ (SGD - Singapore Dollar)</option>
+              <option value="Rp">Rp (IDR - Indonesian Rupiah)</option>
+              <option value="₱">₱ (PHP - Philippine Peso)</option>
+              <option value="฿">฿ (THB - Thai Baht)</option>
+              <option value="₫">₫ (VND - Vietnamese Dong)</option>
+              <option value="₩">₩ (KRW - Korean Won)</option>
+            </optgroup>
+            <optgroup label="Africa &amp; Latin America">
+              <option value="₦">₦ (NGN - Nigerian Naira)</option>
+              <option value="R">R (ZAR - South African Rand)</option>
+              <option value="KSh">KSh (KES - Kenyan Shilling)</option>
+              <option value="GH₵">GH₵ (GHS - Ghanaian Cedi)</option>
+              <option value="R$">R$ (BRL - Brazilian Real)</option>
+              <option value="Mex$">Mex$ (MXN - Mexican Peso)</option>
+              <option value="₽">₽ (RUB - Russian Ruble)</option>
+            </optgroup>
+            <optgroup label="Custom">
+              <option value="CUSTOM">✏️ Custom Currency Symbol...</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="footer-control">
+          <label>Theme</label>
+          <button id="themeToggleBtn" class="btn-theme-toggle">🌙 Dark Mode</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="main-content">
+      <!-- HEADER BAR -->
+      <header class="top-header">
+        <div class="header-left">
+          <button id="mobileMenuBtn" class="btn-menu-mobile">☰</button>
+          <h1 id="pageTitle">Profit &amp; Loss (P&amp;L) Statement</h1>
+        </div>
+        <div class="header-right">
+          <button id="headerActionBtn" class="btn btn-primary">+ Record Sale</button>
+          <div class="user-profile-badge" id="userProfileBadge">
+            <span class="user-avatar" id="headerUserAvatar">A</span>
+            <div class="user-meta">
+              <span class="user-name" id="headerUserName">Admin</span>
+              <span class="user-role-pill" id="headerUserRole">Administrator</span>
+            </div>
+            <button id="btnLogout" class="btn btn-outline btn-sm btn-logout" title="Sign Out">🚪 Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <!-- 1. P&L STATEMENT TAB -->
+        <section id="tab-pnl" class="tab-pane active">
+          <!-- Filter Bar -->
+          <div class="filter-bar">
+            <span class="filter-label">Period:</span>
+            <div class="filter-pills" id="pnlFilterGroup">
+              <button class="pill-btn active" data-period="all">All Time</button>
+              <button class="pill-btn" data-period="today">Today</button>
+              <button class="pill-btn" data-period="yesterday">Yesterday</button>
+              <button class="pill-btn" data-period="7days">Last 7 Days</button>
+              <button class="pill-btn" data-period="month">This Month</button>
+              <button class="pill-btn" data-period="custom">Custom Range...</button>
+            </div>
+            <span id="pnlDateLabel" class="date-summary-text">Period: All History</span>
+          </div>
+
+          <!-- KPI Executive Summary Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card hero-net-card" id="kpiNetProfitCard">
+              <span class="kpi-title">NET PROFIT / LOSS</span>
+              <div class="kpi-value" id="kpiNetProfit">$0.00</div>
+              <span class="kpi-sub" id="kpiNetMargin">Margin: 0.0%</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-title">GROSS REVENUE</span>
+              <div class="kpi-value text-blue" id="kpiRevenue">$0.00</div>
+              <span class="kpi-sub" id="kpiSalesCount">0 orders</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-title">COST OF GOODS (COGS)</span>
+              <div class="kpi-value text-red" id="kpiCogs">$0.00</div>
+              <span class="kpi-sub" id="kpiVolumeSold">0.0 volume sold</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-title">GROSS PROFIT</span>
+              <div class="kpi-value text-yellow" id="kpiGross">$0.00</div>
+              <span class="kpi-sub" id="kpiGrossMargin">Margin: 0.0%</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-title">OPERATING EXPENSES</span>
+              <div class="kpi-value text-rose" id="kpiExpenses">$0.00</div>
+              <span class="kpi-sub" id="kpiExpCount">0 entries</span>
+            </div>
+          </div>
+
+          <!-- Split Table & Category Breakdown -->
+          <div class="pnl-split-view">
+            <!-- Left: Date-Wise Breakdown -->
+            <div class="card pnl-table-card">
+              <div class="card-header">
+                <h3>📅 Date-Wise Performance Breakdown</h3>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table" id="pnlTable">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th class="text-center">Orders</th>
+                      <th class="text-right">Volume (ltr/pcs)</th>
+                      <th class="text-right">Revenue</th>
+                      <th class="text-right">COGS</th>
+                      <th class="text-right">Gross Profit</th>
+                      <th class="text-right">Expenses</th>
+                      <th class="text-right">Net Profit / Loss</th>
+                      <th class="text-right">Margin %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pnlTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right: Expense Category Breakdown -->
+            <div class="card pnl-cat-card">
+              <div class="card-header">
+                <h3>🏷️ Expenses By Category</h3>
+              </div>
+              <div class="cat-list" id="pnlCatBreakdown"></div>
+            </div>
+          </div>
+
+          <!-- Export Toolbar -->
+          <div class="export-toolbar">
+            <button class="btn btn-outline" id="btnExportPnlCsv">📄 Export P&amp;L to CSV</button>
+            <button class="btn btn-outline" id="btnCopyPnl">📋 Copy Summary</button>
+            <button class="btn btn-outline" onclick="window.print()">🖨️ Print / Save as PDF</button>
+          </div>
+        </section>
+
+        <!-- 2. INVENTORY & STOCK TAB -->
+        <section id="tab-inventory" class="tab-pane">
+          <!-- Metrics Bar -->
+          <div class="metrics-strip">
+            <div class="strip-item">
+              <span class="strip-label">TOTAL PRODUCTS</span>
+              <span class="strip-value" id="invTotalProducts">0</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">TOTAL VOLUME</span>
+              <span class="strip-value" id="invTotalVolume">0.0 ltr</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">STOCK INVESTMENT (COST)</span>
+              <span class="strip-value text-blue" id="invCostValue">$0.00</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">EST. RETAIL VALUE</span>
+              <span class="strip-value text-green" id="invRetailValue">$0.00</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">LOW STOCK ALERTS</span>
+              <span class="strip-value text-yellow" id="invLowStockCount">0 items</span>
+            </div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="invSearchInput" class="search-input" placeholder="🔍 Search products by name, SKU, or category...">
+              <select id="invCategoryFilter" class="form-select filter-select">
+                <option value="All">All Categories</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-success" id="btnQuickStockIn">📥 Quick Stock In</button>
+              <button class="btn btn-primary" id="btnAddProduct">+ Add New Product</button>
+            </div>
+          </div>
+
+          <!-- Inventory Table -->
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Product Name</th>
+                    <th>SKU / Code</th>
+                    <th>Category</th>
+                    <th class="text-right">Stock Qty</th>
+                    <th>Unit</th>
+                    <th class="text-right">Buy Price</th>
+                    <th class="text-right">Sell Price</th>
+                    <th class="text-right">Profit / Unit</th>
+                    <th class="text-right">Margin %</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SALES & REVENUE TAB -->
+        <section id="tab-sales" class="tab-pane">
+          <!-- Metrics Strip -->
+          <div class="metrics-strip">
+            <div class="strip-item">
+              <span class="strip-label">SALES ORDERS</span>
+              <span class="strip-value" id="salesTotalOrders">0</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">VOLUME SOLD</span>
+              <span class="strip-value" id="salesTotalVolume">0.0 ltr</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">TOTAL REVENUE</span>
+              <span class="strip-value text-blue" id="salesTotalRevenue">$0.00</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">TOTAL COST (COGS)</span>
+              <span class="strip-value text-red" id="salesTotalCost">$0.00</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">TOTAL PROFIT</span>
+              <span class="strip-value text-green" id="salesTotalProfit">$0.00</span>
+            </div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="salesSearchInput" class="search-input" placeholder="🔍 Search sales by product name or notes...">
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-primary" id="btnNewSale">+ Record New Sale</button>
+            </div>
+          </div>
+
+          <!-- Sales Table -->
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Product Sold</th>
+                    <th class="text-right">Quantity</th>
+                    <th class="text-right">Sell Price</th>
+                    <th class="text-right">Revenue</th>
+                    <th class="text-right">Cost</th>
+                    <th class="text-right">Net Profit</th>
+                    <th class="text-right">Margin %</th>
+                    <th>Notes / Customer</th>
+                    <th class="text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="salesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. STOCK IN (PURCHASES) TAB -->
+        <section id="tab-stock-in" class="tab-pane">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <h3>📥 Inventory Replenishment &amp; Batch History</h3>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-primary" id="btnNewStockIn">+ Add Stock Batch</button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Product Name</th>
+                    <th class="text-right">Quantity Added</th>
+                    <th class="text-right">Buy Price</th>
+                    <th class="text-right">Total Batch Cost</th>
+                    <th>Supplier / Batch Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="purchasesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. EXPENDITURES TAB -->
+        <section id="tab-expenses" class="tab-pane">
+          <div class="metrics-strip">
+            <div class="strip-item">
+              <span class="strip-label">TOTAL EXPENSES RECORDED</span>
+              <span class="strip-value text-rose" id="expTotalSpent">$0.00</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">TOTAL ENTRIES</span>
+              <span class="strip-value" id="expTotalCount">0 entries</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">TOP EXPENSE CATEGORY</span>
+              <span class="strip-value text-yellow" id="expTopCategory">-</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <select id="expCategoryFilter" class="form-select filter-select">
+                <option value="All">All Categories</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-danger" id="btnAddExpense">+ Add Expense</button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Expense Description</th>
+                    <th>Category</th>
+                    <th class="text-right">Amount</th>
+                    <th>Notes / Receipt</th>
+                    <th class="text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expensesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. BACKUP & SYNC TAB -->
+        <section id="tab-backup" class="tab-pane">
+          <div class="backup-grid">
+            <!-- Card 1: Phone-to-Web Sync -->
+            <div class="card backup-card">
+              <div class="card-icon">📱 🔁 🌐</div>
+              <h3>Phone &amp; Web Cross-Platform Sync</h3>
+              <p>The JSON backup file is 100% compatible with the Android Inventory App. You can export a backup from your phone and restore it right here in the web browser, or export here and restore on your phone.</p>
+              <div class="button-row">
+                <button class="btn btn-primary" id="btnExportBackup">📤 Export Backup (.json)</button>
+                <label class="btn btn-secondary file-input-label">
+                  📥 Import &amp; Restore (.json)
+                  <input type="file" id="fileRestoreInput" accept=".json" style="display:none">
+                </label>
+              </div>
+            </div>
+
+            <!-- Card 2: Server Sync (Optional Java Backend) -->
+            <div class="card backup-card">
+              <div class="card-icon">☕ ☁️</div>
+              <h3>Java Backend Server Sync</h3>
+              <p>If running this app on the included Java server or a free cloud host (Render, Railway, Koyeb), you can synchronize data directly with the server's database with one click.</p>
+              <div class="button-row">
+                <button class="btn btn-outline" id="btnSyncServer">🔄 Sync with Java Server</button>
+                <span id="serverSyncStatus" class="status-indicator">Checking server...</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Demo Data & Clear -->
+            <div class="card backup-card">
+              <div class="card-icon">🧪 ⚙️</div>
+              <h3>Demo Data &amp; Reset Tools</h3>
+              <p>Populate the app with realistic demo inventory (including Synthetic Engine Oil in liters, Sunflower Cooking Oil in liters, Dairy Milk in liters) and sample multi-day transactions.</p>
+              <div class="button-row">
+                <button class="btn btn-outline" id="btnLoadDemoData">🌱 Load Demo Data</button>
+                <button class="btn btn-danger-outline" id="btnClearData">⚠️ Clear All Data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. ADMIN USER MANAGEMENT TAB -->
+        <section id="tab-users" class="tab-pane">
+          <!-- Admin Metrics Strip -->
+          <div class="metrics-strip">
+            <div class="strip-item">
+              <span class="strip-label">TOTAL USERS</span>
+              <span class="strip-value" id="userMetricTotal">0</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">ADMINISTRATORS</span>
+              <span class="strip-value text-blue" id="userMetricAdmins">0</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">STAFF &amp; MANAGERS</span>
+              <span class="strip-value text-green" id="userMetricStaff">0</span>
+            </div>
+            <div class="strip-item">
+              <span class="strip-label">ACTIVE ACCOUNTS</span>
+              <span class="strip-value text-yellow" id="userMetricActive">0</span>
+            </div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="userSearchInput" class="search-input" placeholder="🔍 Search users by name, username, or role...">
+              <select id="userRoleFilter" class="form-select filter-select">
+                <option value="All">All Roles</option>
+                <option value="admin">Administrators</option>
+                <option value="manager">Managers</option>
+                <option value="staff">Staff / Cashiers</option>
+                <option value="viewer">Viewers</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-primary" id="btnOpenAddUser">+ Create New User</button>
+            </div>
+          </div>
+
+          <!-- Users Table -->
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Department / Notes</th>
+                    <th class="text-center">Status</th>
+                    <th>Created</th>
+                    <th>Last Active</th>
+                    <th class="text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- MODAL: ADD / EDIT PRODUCT -->
+  <div class="modal-overlay" id="modalProduct">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalProductTitle">Add New Product</h3>
+        <button class="modal-close" onclick="closeModal('modalProduct')">&times;</button>
+      </div>
+      <form id="formProduct" class="modal-form">
+        <input type="hidden" id="prodEditId">
+        
+        <div class="form-group">
+          <label for="prodName">Product Name *</label>
+          <input type="text" id="prodName" class="form-control" placeholder="e.g. Synthetic Engine Oil 5W-30" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="prodSku">SKU / Barcode</label>
+            <input type="text" id="prodSku" class="form-control" placeholder="OIL-5W30">
+          </div>
+          <div class="form-group col-half">
+            <label for="prodCategory">Category</label>
+            <input type="text" id="prodCategory" class="form-control" list="categoryDatalist" placeholder="Automotive">
+            <datalist id="categoryDatalist">
+              <option value="Automotive">
+              <option value="Groceries">
+              <option value="Electronics">
+              <option value="Beverages">
+              <option value="General">
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="prodQuantity">Initial Quantity *</label>
+            <input type="number" step="0.1" id="prodQuantity" class="form-control" value="10.0" required>
+          </div>
+          <div class="form-group col-half">
+            <label for="prodUnit">Unit of Measure *</label>
+            <select id="prodUnit" class="form-control">
+              <option value="ltr">ltr</option>
+              <option value="liters">liters</option>
+              <option value="bottle">bottle</option>
+              <option value="can">can</option>
+              <option value="pcs">pcs</option>
+              <option value="box">box</option>
+              <option value="pack">pack</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Quick Unit Chips -->
+        <div class="chip-row">
+          <span class="chip" onclick="setProductUnit('ltr')">ltr</span>
+          <span class="chip" onclick="setProductUnit('liters')">liters</span>
+          <span class="chip" onclick="setProductUnit('bottle')">bottle</span>
+          <span class="chip" onclick="setProductUnit('can')">can</span>
+          <span class="chip" onclick="setProductUnit('pcs')">pcs</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="prodBuyPrice">Buy Price (Cost) *</label>
+            <input type="number" step="0.01" id="prodBuyPrice" class="form-control" placeholder="0.00" required>
+          </div>
+          <div class="form-group col-half">
+            <label for="prodSellPrice">Sell Price *</label>
+            <input type="number" step="0.01" id="prodSellPrice" class="form-control" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="prodThreshold">Low Stock Alert Threshold</label>
+          <input type="number" step="0.1" id="prodThreshold" class="form-control" value="5.0">
+        </div>
+
+        <!-- Live Profit Preview -->
+        <div class="preview-box" id="productProfitPreview">
+          <span>Profit Per Unit: <strong>$0.00</strong> (0.0% Margin)</span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalProduct')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveProduct">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD SALE -->
+  <div class="modal-overlay" id="modalSale">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Record Customer Sale</h3>
+        <button class="modal-close" onclick="closeModal('modalSale')">&times;</button>
+      </div>
+      <form id="formSale" class="modal-form">
+        <div class="form-group">
+          <label for="saleItemSelect">Select Product *</label>
+          <select id="saleItemSelect" class="form-control" required></select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="saleQuantity">Quantity to Sell *</label>
+            <input type="number" step="0.1" id="saleQuantity" class="form-control" value="1.0" required>
+          </div>
+          <div class="form-group col-half">
+            <label>Stock Unit</label>
+            <div id="saleUnitBadge" class="static-badge">ltr</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="salePrice">Sell Price *</label>
+            <input type="number" step="0.01" id="salePrice" class="form-control" required>
+          </div>
+          <div class="form-group col-half">
+            <label for="saleCost">Cost Price (COGS)</label>
+            <input type="number" step="0.01" id="saleCost" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="saleDate">Sale Date (YYYY-MM-DD)</label>
+          <input type="date" id="saleDate" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="saleNotes">Notes / Customer Name</label>
+          <input type="text" id="saleNotes" class="form-control" placeholder="e.g. Walk-in customer / Invoice #102">
+        </div>
+
+        <!-- Live Calculation Box -->
+        <div class="preview-box" id="saleCalculationPreview">
+          <div>Total Revenue: <strong id="salePreviewRev">$0.00</strong></div>
+          <div class="text-green">Total Profit: <strong id="salePreviewProfit">$0.00</strong> (<span id="salePreviewMargin">0.0%</span>)</div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalSale')">Cancel</button>
+          <button type="submit" class="btn btn-success">Record Sale</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: STOCK IN (PURCHASE) -->
+  <div class="modal-overlay" id="modalStockIn">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Add Stock (Purchase Batch)</h3>
+        <button class="modal-close" onclick="closeModal('modalStockIn')">&times;</button>
+      </div>
+      <form id="formStockIn" class="modal-form">
+        <div class="form-group">
+          <label for="stockInItemSelect">Select Product *</label>
+          <select id="stockInItemSelect" class="form-control" required></select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="stockInQuantity">Quantity to Add *</label>
+            <input type="number" step="0.1" id="stockInQuantity" class="form-control" value="10.0" required>
+          </div>
+          <div class="form-group col-half">
+            <label for="stockInBuyPrice">Buy Price (Cost) *</label>
+            <input type="number" step="0.01" id="stockInBuyPrice" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-check">
+          <input type="checkbox" id="stockInUpdatePrice" class="form-checkbox">
+          <label for="stockInUpdatePrice">Update master product cost to this buy price</label>
+        </div>
+
+        <div class="form-group">
+          <label for="stockInDate">Purchase Date</label>
+          <input type="date" id="stockInDate" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="stockInNotes">Supplier / Batch Notes</label>
+          <input type="text" id="stockInNotes" class="form-control" placeholder="e.g. Supplier invoice # / batch code">
+        </div>
+
+        <div class="preview-box">
+          <span>Total Batch Cost: <strong id="stockInPreviewCost">$0.00</strong></span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalStockIn')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT EXPENSE -->
+  <div class="modal-overlay" id="modalExpense">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalExpenseTitle">Record Business Expenditure</h3>
+        <button class="modal-close" onclick="closeModal('modalExpense')">&times;</button>
+      </div>
+      <form id="formExpense" class="modal-form">
+        <input type="hidden" id="expEditId">
+
+        <div class="form-group">
+          <label for="expTitle">Expense Description *</label>
+          <input type="text" id="expTitle" class="form-control" placeholder="e.g. Shop Electricity Bill / Delivery Fuel" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="expCategory">Category *</label>
+            <select id="expCategory" class="form-control">
+              <option value="Utilities">Utilities</option>
+              <option value="Rent">Rent</option>
+              <option value="Transport">Transport</option>
+              <option value="Salaries">Salaries</option>
+              <option value="Packaging">Packaging</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Marketing">Marketing</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div class="form-group col-half">
+            <label for="expAmount">Amount *</label>
+            <input type="number" step="0.01" id="expAmount" class="form-control" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="expDate">Expense Date</label>
+          <input type="date" id="expDate" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="expNotes">Notes (Optional)</label>
+          <input type="text" id="expNotes" class="form-control" placeholder="Receipt # or payment method">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalExpense')">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="btnSaveExpense">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM DATE RANGE -->
+  <div class="modal-overlay" id="modalCustomDate">
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3>Select Custom Date Range</h3>
+        <button class="modal-close" onclick="closeModal('modalCustomDate')">&times;</button>
+      </div>
+      <form id="formCustomDate" class="modal-form">
+        <div class="form-group">
+          <label for="customStartDate">Start Date</label>
+          <input type="date" id="customStartDate" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="customEndDate">End Date</label>
+          <input type="date" id="customEndDate" class="form-control" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalCustomDate')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Apply Filter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE NEW USER (ADMIN) -->
+  <div class="modal-overlay" id="modalUser">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Create New System User</h3>
+        <button class="modal-close" onclick="closeModal('modalUser')">&times;</button>
+      </div>
+      <form id="formCreateUser" class="modal-form">
+        <div class="form-group">
+          <label for="newFullName">Full Name *</label>
+          <input type="text" id="newFullName" class="form-control" placeholder="e.g. John Doe / Cashier 1" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="newUsername">Username *</label>
+            <input type="text" id="newUsername" class="form-control" placeholder="e.g. jdoe" required autocomplete="off">
+          </div>
+          <div class="form-group col-half">
+            <label for="newPassword">Initial Password *</label>
+            <input type="password" id="newPassword" class="form-control" placeholder="Min 6 characters" required minlength="4">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="newUserRole">Access Role *</label>
+            <select id="newUserRole" class="form-control" required>
+              <option value="staff">Staff / Cashier (Sales &amp; Stock)</option>
+              <option value="manager">Manager (Inventory, Sales &amp; Reports)</option>
+              <option value="admin">Administrator (Full Access + User Mgmt)</option>
+              <option value="viewer">Viewer (Read-only reports)</option>
+            </select>
+          </div>
+          <div class="form-group col-half">
+            <label for="newUserStatus">Account Status</label>
+            <select id="newUserStatus" class="form-control">
+              <option value="active">Active (Can Login)</option>
+              <option value="inactive">Suspended / Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="newUserDepartment">Department / Role Description</label>
+          <input type="text" id="newUserDepartment" class="form-control" placeholder="e.g. Main Counter / Warehouse / Accounting">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalUser')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create User Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT USER & RESET PASSWORD -->
+  <div class="modal-overlay" id="modalEditUser">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalEditUserTitle">Edit User Account</h3>
+        <button class="modal-close" onclick="closeModal('modalEditUser')">&times;</button>
+      </div>
+      <form id="formEditUser" class="modal-form">
+        <input type="hidden" id="editUserId">
+
+        <div class="form-group">
+          <label for="editFullName">Full Name *</label>
+          <input type="text" id="editFullName" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="editUsername">Username</label>
+          <input type="text" id="editUsername" class="form-control" readonly style="opacity: 0.7; cursor: not-allowed;">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="editUserRole">Access Role *</label>
+            <select id="editUserRole" class="form-control" required>
+              <option value="staff">Staff / Cashier</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Administrator</option>
+              <option value="viewer">Viewer</option>
+            </select>
+          </div>
+          <div class="form-group col-half">
+            <label for="editUserStatus">Account Status</label>
+            <select id="editUserStatus" class="form-control">
+              <option value="active">Active</option>
+              <option value="inactive">Suspended / Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editNewPassword">New Password (Leave blank to keep unchanged)</label>
+          <input type="password" id="editNewPassword" class="form-control" placeholder="Enter new password to reset">
+        </div>
+
+        <div class="form-group">
+          <label for="editUserDepartment">Department / Notes</label>
+          <input type="text" id="editUserDepartment" class="form-control">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalEditUser')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
